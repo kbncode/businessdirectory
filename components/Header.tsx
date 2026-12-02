@@ -1,71 +1,88 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { buttonClasses } from "@/components/ui/Button";
+import { Suspense } from "react";
 import { HeaderSearch } from "@/components/HeaderSearch";
+import { HeaderNavLinks } from "@/components/header/HeaderNavLinks";
+import { AccountMenu } from "@/components/header/AccountMenu";
+import { MobileMenu } from "@/components/header/MobileMenu";
+import { HeaderLogoutButton } from "@/components/header/HeaderLogoutButton";
+import { HeaderGuestActions, DefaultGuestActions } from "@/components/header/HeaderGuestActions";
+import { HeaderDashboardLink, MemberRegisterButton } from "@/components/header/MemberHeaderLinks";
 import { getViewerSession } from "@/lib/auth";
 import { getActiveHeaderMenuItems } from "@/lib/queries/header-menu";
+import { mergeHeaderNav } from "@/lib/site-nav";
+import { designFontVariables } from "@/lib/fonts";
 
+// Site header (design system, see CLAUDE.md and docs/home-v2.png).
+// ≥900px: logo, nav, search, Log in / account menu, Register button.
+// <900px: logo, Register button, hamburger (nav, search and account live in
+// the drop-down panel).
 export async function Header() {
-  const [session, allMenuItems] = await Promise.all([getViewerSession(), getActiveHeaderMenuItems()]);
+  const [session, adminMenuItems] = await Promise.all([getViewerSession(), getActiveHeaderMenuItems()]);
+  const links = mergeHeaderNav(adminMenuItems);
 
-  // A CTA item (e.g. "List Your Business") is there to recruit a
-  // prospective owner who doesn't have an account yet — a signed-in viewer
-  // already does, so it's dropped rather than checked by label, which would
-  // silently stop working the moment an admin renames it.
-  const menuItems = session?.user ? allMenuItems.filter((item) => !item.isCta) : allMenuItems;
+  const user = session?.user
+    ? {
+        name: session.user.name?.trim() || session.user.email || "My account",
+        email: session.user.email ?? null,
+        imageUrl: session.user.image ?? null,
+      }
+    : null;
 
   return (
-    <header className="border-b border-sand bg-paper">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-4">
-        <Link href="/" className="shrink-0">
+    <header
+      data-ds
+      className={`${designFontVariables} sticky top-0 z-50 border-b border-line bg-surface font-text text-fg`}
+      // Read by the mobile menu panel to sit directly under the bar.
+      style={{ "--header-h": "64px" } as CSSProperties}
+    >
+      <div className="mx-auto flex h-16 max-w-page items-center gap-3 px-4 min-[900px]:h-[72px] min-[900px]:gap-8">
+        <Link href="/" className="focus-ring flex min-h-tap min-w-0 shrink items-center rounded-btn">
           <Image
             src="/kbn-logo.png"
-            alt="KBN - Kadiya Business Networking"
-            height={48}
-            width={0}
-            sizes="100vw"
+            alt="KBN - Kadiya Business Networking, home"
+            width={98}
+            height={40}
             priority
-            style={{ height: "48px", width: "auto" }}
+            className="h-8 w-auto max-w-full min-[900px]:h-10"
           />
         </Link>
 
-        <HeaderSearch />
+        <nav aria-label="Main" className="hidden min-[900px]:block">
+          <HeaderNavLinks links={links} />
+        </nav>
 
-        <nav className="ml-auto flex shrink-0 flex-wrap items-center gap-3">
-          {menuItems.map((item) => {
-            const external = item.linkType === "EXTERNAL";
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                target={external && item.openInNewTab ? "_blank" : undefined}
-                rel={external && item.openInNewTab ? "noopener noreferrer" : undefined}
-                className={item.isCta ? buttonClasses("primary") : "text-sm font-medium text-ink hover:text-signalOrange"}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-          {session?.user ? (
+        <div className="ml-auto flex shrink-0 items-center gap-2 min-[900px]:gap-4">
+          <div className="hidden min-[900px]:block">
+            <HeaderSearch />
+          </div>
+
+          {user ? (
             <>
-              <span className="hidden text-sm text-ink sm:inline">
-                {session.user.name ?? session.user.email}
-              </span>
-              <Link href="/dashboard" className={buttonClasses("primary")}>
-                Dashboard
-              </Link>
+              <div className="hidden items-center gap-4 min-[900px]:flex">
+                <HeaderDashboardLink />
+                <AccountMenu
+                  name={user.name}
+                  email={user.email}
+                  imageUrl={user.imageUrl}
+                  logoutSlot={<HeaderLogoutButton />}
+                />
+              </div>
+              <MemberRegisterButton />
             </>
           ) : (
-            <>
-              <Link href="/login" className={buttonClasses("ghost")}>
-                Log in
-              </Link>
-              <Link href="/signup" className={buttonClasses("ghost")}>
-                Sign up
-              </Link>
-            </>
+            // Per-page actions (Sign up / Log in swap); reads the URL, so it
+            // sits in Suspense with the default actions as the fallback.
+            <Suspense fallback={<DefaultGuestActions />}>
+              <HeaderGuestActions />
+            </Suspense>
           )}
-        </nav>
+
+          <div className="min-[900px]:hidden">
+            <MobileMenu links={links} user={user} logoutSlot={<HeaderLogoutButton />} />
+          </div>
+        </div>
       </div>
     </header>
   );

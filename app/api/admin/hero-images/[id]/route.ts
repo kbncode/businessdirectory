@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteAsset } from "@/lib/blob-storage";
+import { revalidateHome } from "@/lib/home-cache";
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   const session = await getAdminSession();
@@ -19,6 +20,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     data: { isActive: body.isActive },
   });
 
+  revalidateHome("hero");
   return NextResponse.json({ heroImage });
 }
 
@@ -43,5 +45,6 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
     console.error(`Failed to delete stored file for hero image ${params.id}:`, error);
   }
 
+  revalidateHome("hero");
   return NextResponse.json({ ok: true });
 }

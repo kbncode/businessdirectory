@@ -3,8 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { compressImage } from "@/lib/image-compression";
 import { uploadAsset, deleteAsset } from "@/lib/blob-storage";
 import { validateUploadFile } from "@/lib/file-validation";
-import { ALLOWED_IMAGE_TYPES, ALLOWED_DOCUMENT_TYPES, BUSINESS_PHOTO_MAX_WIDTH } from "@/lib/upload-constants";
-import { validateBusinessForm, type BusinessFormValues } from "@/lib/business-form-validation";
+import { ALLOWED_IMAGE_TYPES, ALLOWED_DOCUMENT_TYPES, BUSINESS_PHOTO_MAX_WIDTH, friendlyUploadError } from "@/lib/upload-constants";
+import { readBusinessFormValues, validateBusinessSubmission } from "@/lib/business-form-options";
+import { normalizeSocialLinks } from "@/lib/business-form-validation";
+import type { BusinessImageType } from "@prisma/client";
 import { verifyFileSignature } from "@/lib/file-signature";
 
 // Shared by the admin edit route and the owner (my-listings) edit route —
@@ -20,45 +22,46 @@ export interface ExistingBusinessForEdit {
   id: string;
   photoUrl: string | null;
   brochureUrl: string | null;
+  // Saved choices: a value the listing already has stays valid even if an
+  // admin has since deactivated it in Master Data.
+  entityId: string;
+  typeId: string;
+  mainCategoryId: string;
+  countryId: string;
+  stateId: string | null;
+  cityId: string | null;
 }
 
 export type BusinessEditResult =
   | { ok: true; business: Awaited<ReturnType<typeof prisma.business.update>> }
   | { ok: false; status: number; error: string; fieldErrors?: Record<string, string> };
 
+// A rejected upload: shown under the photo/brochure field.
+function uploadError(field: "photo" | "brochure", message: string): BusinessEditResult {
+  return { ok: false, status: 400, error: "Please fix the highlighted fields.", fieldErrors: { [field]: message } };
+}
+
 export async function applyBusinessEdit(
   existing: ExistingBusinessForEdit,
   formData: FormData
 ): Promise<BusinessEditResult> {
-  const values: BusinessFormValues = {
-    ownerName: field(formData, "ownerName"),
-    businessName: field(formData, "businessName"),
-    establishedYear: field(formData, "establishedYear"),
-    entityId: field(formData, "entityId"),
-    typeId: field(formData, "typeId"),
-    businessPhone: field(formData, "businessPhone"),
-    personalPhone: field(formData, "personalPhone"),
-    email: field(formData, "email"),
-    website: field(formData, "website"),
-    mainCategoryId: field(formData, "mainCategoryId"),
-    subCategoryIds: formData.getAll("subCategoryIds").map(String).filter(Boolean),
-    countryId: field(formData, "countryId"),
-    stateId: field(formData, "stateId"),
-    city: field(formData, "city"),
-    area: field(formData, "area"),
-    nativePlace: field(formData, "nativePlace"),
-    address: field(formData, "address"),
-    about: field(formData, "about"),
-    productsServices: field(formData, "productsServices"),
-    experience: field(formData, "experience"),
-    socialLinks: field(formData, "socialLinks"),
-    additionalNote: field(formData, "additionalNote"),
-  };
+  const values = readBusinessFormValues(formData);
 
-  const stateCount = values.countryId ? await prisma.state.count({ where: { countryId: values.countryId } }) : 0;
-  const stateRequired = stateCount > 0;
-
-  const errors = validateBusinessForm(values, { stateRequired });
+  const savedSubCategories = await prisma.businessSubCategoryMap.findMany({
+    where: { businessId: existing.id },
+    select: { subCategoryId: true },
+  });
+  // Field rules + every choice checked against Master Data (active or
+  // already saved on this listing, and belonging to its parent).
+  const { errors, cityId, cityName } = await validateBusinessSubmission(values, {
+    entityId: existing.entityId,
+    typeId: existing.typeId,
+    mainCategoryId: existing.mainCategoryId,
+    subCategoryIds: savedSubCategories.map((m) => m.subCategoryId),
+    countryId: existing.countryId,
+    stateId: existing.stateId ?? "",
+    cityId: existing.cityId ?? "",
+  });
   if (Object.keys(errors).length > 0) {
     return { ok: false, status: 400, error: "Please fix the highlighted fields.", fieldErrors: errors };
   }
@@ -79,14 +82,19 @@ export async function applyBusinessEdit(
   try {
     if (photoFile instanceof File && photoFile.size > 0) {
       const photoError = validateUploadFile(photoFile, ALLOWED_IMAGE_TYPES);
-      if (photoError) return { ok: false, status: 400, error: `Photo rejected: ${photoError}` };
+      if (photoError) return uploadError("photo", friendlyUploadError(photoError, "photo"));
 
       const inputBuffer = Buffer.from(await photoFile.arrayBuffer());
       if (!verifyFileSignature(inputBuffer, photoFile.type)) {
-        return { ok: false, status: 400, error: "Photo rejected: file content doesn't match its declared type." };
+        return uploadError("photo", "This file isn't a real JPG, PNG or WebP image.");
       }
 
-      const compressed = await compressImage(inputBuffer, { maxWidth: BUSINESS_PHOTO_MAX_WIDTH, quality: 80 });
+      // Fit within 1600×1600, WebP.
+      const compressed = await compressImage(inputBuffer, {
+        maxWidth: BUSINESS_PHOTO_MAX_WIDTH,
+        maxHeight: BUSINESS_PHOTO_MAX_WIDTH,
+        quality: 80,
+      });
       const uploaded = await uploadAsset(
         compressed.buffer,
         "businesses/photos",
@@ -102,15 +110,11 @@ export async function applyBusinessEdit(
 
     if (brochureFile instanceof File && brochureFile.size > 0) {
       const brochureError = validateUploadFile(brochureFile, ALLOWED_DOCUMENT_TYPES);
-      if (brochureError) return { ok: false, status: 400, error: `Brochure rejected: ${brochureError}` };
+      if (brochureError) return uploadError("brochure", friendlyUploadError(brochureError, "brochure"));
 
       const inputBuffer = Buffer.from(await brochureFile.arrayBuffer());
       if (!verifyFileSignature(inputBuffer, brochureFile.type)) {
-        return {
-          ok: false,
-          status: 400,
-          error: "Brochure rejected: file content doesn't match its declared type.",
-        };
+        return uploadError("brochure", "This file's content doesn't match its type (PDF, DOC, DOCX, JPG, PNG or WebP).");
       }
 
       const ext = path.extname(brochureFile.name) || "";
@@ -147,16 +151,19 @@ export async function applyBusinessEdit(
         mainCategoryId: values.mainCategoryId,
         countryId: values.countryId,
         stateId: values.stateId || null,
-        city: values.city,
+        cityId,
+        city: cityName,
         area: values.area || null,
         nativePlace: values.nativePlace || null,
         address: values.address || null,
         about: values.about,
         productsServices: values.productsServices,
         experience: values.experience || null,
-        socialLinks: values.socialLinks || null,
+        socialLinks: normalizeSocialLinks(values.socialLinks) || null,
         additionalNote: values.additionalNote || null,
         photoUrl,
+        // No photo, no type.
+        imageType: photoUrl && values.imageType ? (values.imageType as BusinessImageType) : null,
         brochureUrl,
         // Never touch status/rejectionReason here — an edit to a listing
         // that's already APPROVED must stay APPROVED and visible

@@ -8,6 +8,7 @@ import { ALLOWED_EVENT_PHOTO_TYPES, MAX_EVENT_PHOTO_BYTES, EVENT_PHOTO_MAX_WIDTH
 import { validateEventForm, type EventFormValues } from "@/lib/event-validation";
 import { generateUniqueEventSlug, slugify } from "@/lib/slug";
 import { getEventForAdmin, updateEvent, setEventFeatured, deleteEvent } from "@/lib/queries/admin-events";
+import { revalidateHome } from "@/lib/home-cache";
 
 // sharp (via compressImage) needs the Node.js runtime — never move to Edge.
 export const runtime = "nodejs";
@@ -110,6 +111,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 
   if (oldPhotoUrlToDelete) await deleteAsset(oldPhotoUrlToDelete).catch(() => {});
 
+  revalidateHome("events");
   return NextResponse.json({ event: result.event });
 }
 
@@ -127,5 +129,6 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
   await deleteEvent(params.id);
   if (existing.photoUrl) await deleteAsset(existing.photoUrl).catch(() => {});
 
+  revalidateHome("events");
   return NextResponse.json({ ok: true });
 }

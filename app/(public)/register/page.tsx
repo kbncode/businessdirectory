@@ -1,43 +1,36 @@
-import Link from "next/link";
-import { buttonClasses } from "@/components/ui/Button";
+import type { Metadata } from "next";
 import { getViewerSession } from "@/lib/auth";
-import { getFilterMasterData, getBusinessEntities, getBusinessTypes } from "@/lib/queries/business";
+import { getBusinessFormOptions } from "@/lib/business-form-options";
+import { RegisterChoice } from "@/components/register/RegisterChoice";
+import { BusinessFormLayout } from "@/components/register/BusinessFormLayout";
+import { COMMUNITY_MEMBERS } from "@/lib/home-config";
 import { RegisterForm } from "./RegisterForm";
 
+export const metadata: Metadata = {
+  title: "Register your business",
+  description: `Get your own business page on KBN and be found by ${COMMUNITY_MEMBERS} members of the Gurjar Kshatriya Kadiya community. Free for community members.`,
+};
+
+// Every "Register your business" button links here.
+// - Signed out: choose "Create account" or "Log in" (both come back here).
+// - Signed in: straight to the add-business form.
 export default async function RegisterPage() {
   const session = await getViewerSession();
 
   if (!session?.user) {
-    return (
-      <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <h1 className="font-display text-2xl font-bold text-ink">List your business</h1>
-        <p className="mt-3 text-sm text-stone">Log in or create an account to list your business</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href="/login?callbackUrl=/register" className={buttonClasses("primary")}>
-            Log in
-          </Link>
-          <Link href="/signup?callbackUrl=/register" className={buttonClasses("ghost")}>
-            Sign up
-          </Link>
-        </div>
-      </div>
-    );
+    return <RegisterChoice />;
   }
 
-  const [masterData, entities, types] = await Promise.all([
-    getFilterMasterData(),
-    getBusinessEntities(),
-    getBusinessTypes(),
-  ]);
+  // Every choice field's options, from Master Data (cached).
+  const options = await getBusinessFormOptions();
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="font-display text-2xl font-bold text-ink">List your business</h1>
-      <p className="mt-1 text-sm text-stone">
-        Fill out the details below. Your listing will be reviewed by an admin before it appears publicly.
-      </p>
-
-      <RegisterForm masterData={masterData} entities={entities} types={types} />
-    </div>
+    <BusinessFormLayout
+      step={2}
+      title="Add your business details"
+      intro="Fill in the sections below. Fields marked * are required. An admin reviews every listing before it appears publicly."
+    >
+      <RegisterForm options={options} />
+    </BusinessFormLayout>
   );
 }

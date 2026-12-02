@@ -27,7 +27,8 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-paper pb-[env(safe-area-inset-bottom)] md:hidden"
+      // Hidden while the business form is open: it has its own submit bar.
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-paper pb-[env(safe-area-inset-bottom)] md:hidden [[data-business-form]_&]:hidden"
       aria-label="Primary"
     >
       {/* min-w-0 is load-bearing: flex items default to min-width:auto, which
@@ -44,8 +45,9 @@ export function BottomNav() {
               key={tab.href}
               href={tab.href}
               className={cn(
-                "flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium leading-tight transition-colors",
-                active ? "text-signalOrange" : "text-stone"
+                "flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-sm font-medium leading-tight transition-colors",
+                // #C2410C passes 4.5:1 on the bar; the old #F06826 was 3.0:1.
+                active ? "text-[#C2410C]" : "text-stone"
               )}
             >
               <tab.icon className="h-5 w-5 shrink-0" strokeWidth={1.75} />

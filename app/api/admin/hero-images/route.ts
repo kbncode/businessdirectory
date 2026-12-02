@@ -5,6 +5,7 @@ import { compressImage } from "@/lib/image-compression";
 import { uploadAsset } from "@/lib/blob-storage";
 import { ALLOWED_HERO_IMAGE_TYPES, MAX_HERO_IMAGE_BYTES, HERO_IMAGE_MAX_WIDTH } from "@/lib/hero-image-constants";
 import { verifyFileSignature } from "@/lib/file-signature";
+import { revalidateHome } from "@/lib/home-cache";
 
 // sharp needs the Node.js runtime (native bindings) — never move this to Edge.
 export const runtime = "nodejs";
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
     },
   });
 
+  revalidateHome("hero");
   return NextResponse.json({
     heroImage,
     originalBytes,

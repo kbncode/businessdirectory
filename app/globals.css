@@ -2,13 +2,59 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---------- Design system tokens (see CLAUDE.md → "Design system") ----------
+   Space-separated RGB channels so Tailwind's opacity modifiers work.
+   Hex values in the comments. Defining these doesn't change any existing
+   page — only the new Tailwind classes (bg-canvas, text-primary, …) read them. */
+:root {
+  --ds-canvas: 251 248 243;        /* #FBF8F3 page background */
+  --ds-surface: 255 255 255;       /* #FFFFFF cards, panels */
+  --ds-fg: 28 25 23;               /* #1C1917 text */
+  --ds-muted: 107 99 91;           /* #6B635B muted text */
+  --ds-line: 234 227 217;          /* #EAE3D9 borders */
+  --ds-primary: 194 65 12;         /* #C2410C */
+  --ds-primary-hover: 154 52 18;   /* #9A3412 */
+  --ds-primary-soft: 255 246 238;  /* #FFF6EE */
+  --ds-highlight: 253 186 116;     /* #FDBA74 — decorative / on navy only */
+  --ds-navy: 31 42 68;             /* #1F2A44 */
+  --ds-social: 31 78 140;          /* #1F4E8C */
+  --ds-social-soft: 240 246 255;   /* #F0F6FF */
+  --ds-verified: 22 101 52;        /* #166534 */
+  --ds-verified-soft: 220 252 231; /* #DCFCE7 */
+  --ds-focus: 245 158 11;          /* #F59E0B focus ring */
+}
+
+@layer components {
+  /* Visible keyboard focus for any interactive design-system element. */
+  .focus-ring:focus-visible {
+    outline: 3px solid rgb(var(--ds-focus));
+    outline-offset: 2px;
+  }
+}
+
+/* Reduced motion, scoped to design-system regions (data-ds on the page root)
+   so legacy pages and the footer are untouched. */
+@media (prefers-reduced-motion: reduce) {
+  [data-ds],
+  [data-ds] * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 html,
 body {
   /* A hard backstop against page-wide horizontal scroll (e.g. from any
      fixed-position element, like the mobile bottom nav, that momentarily
      overflows the viewport) — content should always reflow within the
-     screen width, never require sideways scrolling to reach. */
+     screen width, never require sideways scrolling to reach.
+     `clip` (not `hidden`) so <body> doesn't become a scroll container:
+     with `hidden`, position: sticky (site header, form sidebar) stops
+     working. Browsers without `clip` keep the `hidden` line. */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -22,4 +68,19 @@ body {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Business form (RegisterForm adds the class while it's on screen): scrolling
+   to a field — Tab, error links, the keyboard opening — keeps it clear of the
+   sticky site header + progress bar at the top and the submit bar at the
+   bottom. Desktop only has the site header. */
+html.business-form-scroll {
+  scroll-padding-top: 132px;
+  scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  html.business-form-scroll {
+    scroll-padding-top: 96px;
+    scroll-padding-bottom: 24px;
+  }
 }

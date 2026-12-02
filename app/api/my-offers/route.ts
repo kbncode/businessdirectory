@@ -15,6 +15,7 @@ import { getDetailsSchema } from "@/lib/promotion-details-schema";
 import { getActivePromotionForBusiness, createPromotion } from "@/lib/queries/promotions";
 import { sendEmail } from "@/lib/email";
 import PromotionSubmitted from "@/emails/PromotionSubmitted";
+import { revalidateHome } from "@/lib/home-cache";
 
 // sharp (via compressImage) needs the Node.js runtime — never move to Edge.
 export const runtime = "nodejs";
@@ -125,5 +126,6 @@ export async function POST(request: Request) {
     console.error(`Failed to send PromotionSubmitted email for promotion ${promotion.id}:`, error);
   }
 
+  revalidateHome("offers");
   return NextResponse.json({ promotion }, { status: 201 });
 }

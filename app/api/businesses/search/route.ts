@@ -1,25 +1,21 @@
 import { NextResponse } from "next/server";
-import { searchApprovedBusinessesCursor, type BusinessFilters } from "@/lib/queries/business";
+import { searchApprovedBusinessesCursor } from "@/lib/queries/business";
+import { getBrowseFilterOptions, toBusinessFilters, withImageFit } from "@/lib/queries/browse";
+import { parseBrowseParams } from "@/lib/browse-params";
 
-// Backs the "Load more" cursor pagination on /browse. Page size is hard
-// capped inside searchApprovedBusinessesCursor regardless of what a client
-// asks for here.
+// Backs "Load more" on /browse. Reads the same URL params as the page
+// (lib/browse-params.ts, including legacy ones) plus `cursor`. Page size
+// is hard capped inside searchApprovedBusinessesCursor.
 export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const params = url.searchParams;
+  const searchParams = new URL(request.url).searchParams;
+  const params = parseBrowseParams(searchParams);
+  const { categories } = await getBrowseFilterOptions();
 
-  const filters: BusinessFilters = {
-    country: params.get("country") || undefined,
-    state: params.get("state") || undefined,
-    city: params.get("city") || undefined,
-    area: params.get("area") || undefined,
-    mainCategory: params.get("mainCategory") || undefined,
-    subCategories: params.getAll("subCategory").filter(Boolean),
-    q: params.get("q") || undefined,
-  };
+  const page = await searchApprovedBusinessesCursor(
+    toBusinessFilters(params, categories),
+    searchParams.get("cursor") || undefined,
+    params.sort
+  );
 
-  const cursor = params.get("cursor") || undefined;
-
-  const page = await searchApprovedBusinessesCursor(filters, cursor);
-  return NextResponse.json(page);
+  return NextResponse.json({ items: await withImageFit(page.items), nextCursor: page.nextCursor });
 }

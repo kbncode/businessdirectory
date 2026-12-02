@@ -1,11 +1,5 @@
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center px-4 py-12">
-      {children}
-    </div>
-  );
+// Every auth page renders its own <AuthLayout> (components/auth/AuthLayout.tsx)
+// with page-specific panel text.
+export default function AuthGroupLayout({ children }: { children: React.ReactNode }) {
+  return <>{children}</>;
 }

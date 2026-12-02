@@ -12,7 +12,7 @@ import { PROMOTION_IMAGE_MAX_WIDTH } from "@/lib/promotion-constants";
 import { DESCRIPTION_MAX, MAX_PROMOTION_DAYS, validatePromotionCommon } from "@/lib/promotion-validation";
 import { DISCOUNT_TYPES } from "@/lib/promotion-details-schema";
 
-// Matches PromotionOfferCard's aspect-[4/3] image box — same ratio the
+// Matches the 4:3 offer image box — same ratio the
 // create form's crop modal exports at, so a re-cropped edit still lines up.
 const PROMOTION_IMAGE_ASPECT_RATIO = 4 / 3;
 

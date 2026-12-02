@@ -13,6 +13,7 @@ import { validatePromotionCommon, type PromotionCommonValues } from "@/lib/promo
 import { getDetailsSchema } from "@/lib/promotion-details-schema";
 import { isActivePromotion } from "@/lib/promotion-status";
 import { getMyPromotionById, removeMyPromotion, updateMyPromotion } from "@/lib/queries/promotions";
+import { revalidateHome } from "@/lib/home-cache";
 
 // sharp (via compressImage) needs the Node.js runtime — never move to Edge.
 export const runtime = "nodejs";
@@ -38,6 +39,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     return NextResponse.json({ error: result.message ?? "Unable to remove this promotion." }, { status: 409 });
   }
 
+  revalidateHome("offers");
   return NextResponse.json({ ok: true });
 }
 
@@ -119,5 +121,6 @@ export async function PUT(request: Request, { params }: { params: { id: string }
     details: detailsResult.data,
   });
 
+  revalidateHome("offers");
   return NextResponse.json({ promotion });
 }

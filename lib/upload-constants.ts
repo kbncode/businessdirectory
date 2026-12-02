@@ -9,4 +9,13 @@ export const ALLOWED_DOCUMENT_TYPES = [
   ...ALLOWED_IMAGE_TYPES,
 ] as const;
 
-export const BUSINESS_PHOTO_MAX_WIDTH = 1200;
+// Listing photos/logos are resized to fit within 1600×1600 (WebP).
+export const BUSINESS_PHOTO_MAX_WIDTH = 1600;
+
+// Field messages for the business form's uploads (client and server).
+export const PHOTO_TYPE_MESSAGE = "Use a JPG, PNG or WebP image.";
+export const DOCUMENT_TYPE_MESSAGE = "Use a PDF, DOC, DOCX, JPG, PNG or WebP file.";
+
+export function friendlyUploadError(error: string, kind: "photo" | "brochure") {
+  return error === "Unsupported file type." ? (kind === "photo" ? PHOTO_TYPE_MESSAGE : DOCUMENT_TYPE_MESSAGE) : error;
+}

@@ -15,12 +15,16 @@ const manrope = Manrope({
   subsets: ["latin"],
   weight: ["700", "800"],
   variable: "--font-manrope",
+  // Legacy fonts (older pages, footer). Not preloaded, so redesigned pages
+  // only preload their own fonts (lib/fonts.ts); these still load on use.
+  preload: false,
 });
 
 const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-inter",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -43,7 +47,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // The public Header/Footer (search, "List your business", viewer login,
+  // The public Header/Footer (search, "Register your business", viewer login,
   // footer links) are irrelevant chrome once inside the authenticated admin
   // panel — it has its own sidebar nav and account controls. Only
   // suppressed for a logged-in admin; the admin login page itself still

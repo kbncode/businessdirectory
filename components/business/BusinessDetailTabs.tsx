@@ -135,7 +135,20 @@ export function BusinessDetailTabs({
         {active === "products" && productsServices && (
           <section>
             <h2 className="font-display text-lg font-bold text-ink">Products &amp; services</h2>
-            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-stone">{productsServices}</p>
+            {(() => {
+              const tags = productTags(productsServices);
+              return tags ? (
+                <ul className="mt-3 flex flex-wrap gap-2" aria-label="Products and services">
+                  {tags.map((tag) => (
+                    <li key={tag} className="rounded-sm border border-sand bg-paper px-3 py-1.5 text-sm text-ink">
+                      {tag}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-stone">{productsServices}</p>
+              );
+            })()}
           </section>
         )}
 
@@ -199,4 +212,15 @@ export function BusinessDetailTabs({
       </div>
     </div>
   );
+}
+
+// "Comma or new line separated" products become tags when the text really
+// is a list: at least 2 items, each at most 40 characters. Longer prose
+// (older listings) keeps showing as a paragraph. Duplicates are dropped.
+const MAX_TAG_LENGTH = 40;
+
+function productTags(text: string): string[] | null {
+  const items = Array.from(new Set(text.split(/[\n\r,]+/).map((s) => s.trim()).filter(Boolean)));
+  if (items.length < 2 || items.some((s) => s.length > MAX_TAG_LENGTH)) return null;
+  return items;
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { revalidateHome } from "@/lib/home-cache";
 
 // Runs daily via vercel.json's cron entry. This is housekeeping only — it
 // keeps the *stored* Promotion.status tidy (so admin's "All Promotions"
@@ -29,5 +30,6 @@ export async function GET(request: Request) {
     data: { status: "EXPIRED" },
   });
 
+  revalidateHome("offers");
   return NextResponse.json({ expired: result.count });
 }

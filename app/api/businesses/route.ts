@@ -6,8 +6,10 @@ import { compressImage } from "@/lib/image-compression";
 import { uploadAsset } from "@/lib/blob-storage";
 import { getAppMessage } from "@/lib/queries/app-messages";
 import { validateUploadFile } from "@/lib/file-validation";
-import { ALLOWED_IMAGE_TYPES, ALLOWED_DOCUMENT_TYPES, BUSINESS_PHOTO_MAX_WIDTH } from "@/lib/upload-constants";
-import { validateBusinessForm, type BusinessFormValues } from "@/lib/business-form-validation";
+import { ALLOWED_IMAGE_TYPES, ALLOWED_DOCUMENT_TYPES, BUSINESS_PHOTO_MAX_WIDTH, friendlyUploadError } from "@/lib/upload-constants";
+import { readBusinessFormValues, validateBusinessSubmission } from "@/lib/business-form-options";
+import { normalizeSocialLinks } from "@/lib/business-form-validation";
+import type { BusinessImageType } from "@prisma/client";
 import { sendEmail } from "@/lib/email";
 import RegistrationReceived from "@/emails/RegistrationReceived";
 import AdminNewSubmission from "@/emails/AdminNewSubmission";
@@ -29,6 +31,12 @@ const FALLBACK_FAILURE_MESSAGE = "Registration failed. Please try again.";
 
 function field(formData: FormData, name: string) {
   return String(formData.get(name) ?? "").trim();
+}
+
+// A rejected upload: shown under the photo/brochure field.
+function uploadError(field: "photo" | "brochure", message: string) {
+  console.error(`Business registration upload rejected (${field}): ${message}`);
+  return NextResponse.json({ error: "Please fix the highlighted fields.", fieldErrors: { [field]: message } }, { status: 400 });
 }
 
 async function failureResponse(status: number, detail: string, fieldErrors?: Record<string, string>) {
@@ -60,37 +68,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ business: null }, { status: 201 });
   }
 
-  const values: BusinessFormValues = {
-    ownerName: field(formData, "ownerName"),
-    businessName: field(formData, "businessName"),
-    establishedYear: field(formData, "establishedYear"),
-    entityId: field(formData, "entityId"),
-    typeId: field(formData, "typeId"),
-    businessPhone: field(formData, "businessPhone"),
-    personalPhone: field(formData, "personalPhone"),
-    email: field(formData, "email"),
-    website: field(formData, "website"),
-    mainCategoryId: field(formData, "mainCategoryId"),
-    subCategoryIds: formData.getAll("subCategoryIds").map(String).filter(Boolean),
-    countryId: field(formData, "countryId"),
-    stateId: field(formData, "stateId"),
-    city: field(formData, "city"),
-    area: field(formData, "area"),
-    nativePlace: field(formData, "nativePlace"),
-    address: field(formData, "address"),
-    about: field(formData, "about"),
-    productsServices: field(formData, "productsServices"),
-    experience: field(formData, "experience"),
-    socialLinks: field(formData, "socialLinks"),
-    additionalNote: field(formData, "additionalNote"),
-  };
+  const values = readBusinessFormValues(formData);
 
-  const stateCount = values.countryId ? await prisma.state.count({ where: { countryId: values.countryId } }) : 0;
-  const stateRequired = stateCount > 0;
-
-  const errors = validateBusinessForm(values, { stateRequired });
+  // Field rules + every choice checked against Master Data (active, and
+  // belonging to its parent), from the same cached source as the form.
+  const { errors, cityId, cityName } = await validateBusinessSubmission(values);
   if (Object.keys(errors).length > 0) {
-    return failureResponse(400, `Validation failed: ${JSON.stringify(errors)}`, errors);
+    console.error(`Business registration rejected: ${JSON.stringify(errors)}`);
+    return NextResponse.json({ error: "Please fix the highlighted fields.", fieldErrors: errors }, { status: 400 });
   }
 
   const photoFile = formData.get("photo");
@@ -102,14 +87,19 @@ export async function POST(request: Request) {
   try {
     if (photoFile instanceof File && photoFile.size > 0) {
       const photoError = validateUploadFile(photoFile, ALLOWED_IMAGE_TYPES);
-      if (photoError) return failureResponse(400, `Photo rejected: ${photoError}`);
+      if (photoError) return uploadError("photo", friendlyUploadError(photoError, "photo"));
 
       const inputBuffer = Buffer.from(await photoFile.arrayBuffer());
       if (!verifyFileSignature(inputBuffer, photoFile.type)) {
-        return failureResponse(400, `Photo rejected: file content doesn't match its declared type.`);
+        return uploadError("photo", "This file isn't a real JPG, PNG or WebP image.");
       }
 
-      const compressed = await compressImage(inputBuffer, { maxWidth: BUSINESS_PHOTO_MAX_WIDTH, quality: 80 });
+      // Fit within 1600×1600, WebP.
+      const compressed = await compressImage(inputBuffer, {
+        maxWidth: BUSINESS_PHOTO_MAX_WIDTH,
+        maxHeight: BUSINESS_PHOTO_MAX_WIDTH,
+        quality: 80,
+      });
       const uploaded = await uploadAsset(
         compressed.buffer,
         "businesses/photos",
@@ -121,11 +111,11 @@ export async function POST(request: Request) {
 
     if (brochureFile instanceof File && brochureFile.size > 0) {
       const brochureError = validateUploadFile(brochureFile, ALLOWED_DOCUMENT_TYPES);
-      if (brochureError) return failureResponse(400, `Brochure rejected: ${brochureError}`);
+      if (brochureError) return uploadError("brochure", friendlyUploadError(brochureError, "brochure"));
 
       const inputBuffer = Buffer.from(await brochureFile.arrayBuffer());
       if (!verifyFileSignature(inputBuffer, brochureFile.type)) {
-        return failureResponse(400, `Brochure rejected: file content doesn't match its declared type.`);
+        return uploadError("brochure", "This file's content doesn't match its type (PDF, DOC, DOCX, JPG, PNG or WebP).");
       }
 
       const ext = path.extname(brochureFile.name) || "";
@@ -159,16 +149,18 @@ export async function POST(request: Request) {
         mainCategoryId: values.mainCategoryId,
         countryId: values.countryId,
         stateId: values.stateId || null,
-        city: values.city,
+        cityId,
+        city: cityName,
         area: values.area || null,
         nativePlace: values.nativePlace || null,
         address: values.address || null,
         about: values.about,
         productsServices: values.productsServices,
         experience: values.experience || null,
-        socialLinks: values.socialLinks || null,
+        socialLinks: normalizeSocialLinks(values.socialLinks) || null,
         additionalNote: values.additionalNote || null,
         photoUrl,
+        imageType: photoUrl && values.imageType ? (values.imageType as BusinessImageType) : null,
         brochureUrl,
         status: "PENDING",
         subCategories: {

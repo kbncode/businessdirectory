@@ -1,5 +1,7 @@
 import type { Prisma, PromotionType } from "@prisma/client";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { HOME_CACHE_TAGS } from "@/lib/home-cache";
 import { isActivePromotion } from "@/lib/promotion-status";
 
 // Viewer-facing queries scoped to "the signed-in user's own businesses and
@@ -96,17 +98,22 @@ export async function createPromotion(input: CreatePromotionInput) {
 
 // Home page "Featured Offers" — see getPublishedPromotionWhere for why
 // expired rows are excluded by a live filter rather than trusting `status`.
-export async function getFeaturedOffers(limit = 8) {
-  return prisma.promotion.findMany({
+// Cached for the home page: cleared on any offer change (revalidateHome
+// "offers") and refreshed every 10 minutes so expired offers drop off.
+// Note: dates come back from the cache as ISO strings.
+export const getFeaturedOffers = unstable_cache(
+  async (limit: number = 8) => prisma.promotion.findMany({
     where: getPublishedPromotionWhere(),
     // sortOrder is nullable — Prisma orders nulls last by default for
     // "asc" on Postgres only when told to; being explicit here rather than
     // relying on that default.
     orderBy: [{ sortOrder: { sort: "asc", nulls: "last" } }, { approvedAt: "desc" }],
     take: limit,
-    include: { business: { select: { businessName: true, slug: true } } },
-  });
-}
+    include: { business: { select: { businessName: true, slug: true, city: true } } },
+  }),
+  ["home-featured-offers"],
+  { tags: [HOME_CACHE_TAGS.offers], revalidate: 10 * 60 }
+);
 
 export interface RemoveMyPromotionResult {
   ok: boolean;

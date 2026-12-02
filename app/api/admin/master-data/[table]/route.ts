@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { isMasterDataTable, tableHasParent, createMasterDataItem } from "@/lib/master-data-registry";
+import { isMasterDataTable, createMasterDataItem, parseMasterDataBody } from "@/lib/master-data-registry";
+import { MasterDataInputError } from "@/lib/queries/admin-master-data";
 
 export async function POST(request: Request, { params }: { params: { table: string } }) {
   const session = await getAdminSession();
@@ -12,21 +13,26 @@ export async function POST(request: Request, { params }: { params: { table: stri
     return NextResponse.json({ error: "Unknown master data table." }, { status: 404 });
   }
 
-  const body = await request.json().catch(() => null);
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
-  const parentId = typeof body?.parentId === "string" ? body.parentId.trim() : "";
-
-  if (!name) {
-    return NextResponse.json({ error: "Name is required." }, { status: 400 });
-  }
-  if (tableHasParent(params.table) && !parentId) {
-    return NextResponse.json({ error: "Please select a parent." }, { status: 400 });
+  const parsed = parseMasterDataBody(params.table, await request.json().catch(() => null), false);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
   try {
-    const item = await createMasterDataItem(params.table, name, parentId);
+    const item = await createMasterDataItem(params.table, {
+      name: parsed.patch.name ?? "",
+      parentId: parsed.patch.parentId ?? "",
+      displayOrder: parsed.patch.displayOrder ?? 0,
+      isActive: parsed.patch.isActive ?? true,
+      slug: parsed.patch.slug,
+      icon: parsed.patch.icon,
+      color: parsed.patch.color,
+    });
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
+    if (error instanceof MasterDataInputError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error(`Failed to create ${params.table} row:`, error);
     return NextResponse.json({ error: "Failed to create row. It may already exist." }, { status: 500 });
   }

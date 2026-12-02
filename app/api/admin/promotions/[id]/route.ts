@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { getPromotionForAdmin, updatePromotionSortOrder } from "@/lib/queries/admin-promotions";
+import { revalidateHome } from "@/lib/home-cache";
 
 export async function GET(_request: Request, { params }: { params: { id: string } }) {
   const session = await getAdminSession();
@@ -33,5 +34,6 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   }
 
   const promotion = await updatePromotionSortOrder(params.id, sortOrder);
+  revalidateHome("offers");
   return NextResponse.json({ promotion });
 }

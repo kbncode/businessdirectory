@@ -8,6 +8,7 @@ import { ALLOWED_EVENT_PHOTO_TYPES, MAX_EVENT_PHOTO_BYTES, EVENT_PHOTO_MAX_WIDTH
 import { validateEventForm, type EventFormValues } from "@/lib/event-validation";
 import { generateUniqueEventSlug, slugify } from "@/lib/slug";
 import { createEvent } from "@/lib/queries/admin-events";
+import { revalidateHome } from "@/lib/home-cache";
 
 // sharp (via compressImage) needs the Node.js runtime — never move to Edge.
 export const runtime = "nodejs";
@@ -73,5 +74,6 @@ export async function POST(request: Request) {
   }
 
   const event = await createEvent(values, photoUrl ? { photoUrl } : undefined);
+  revalidateHome("events");
   return NextResponse.json({ event }, { status: 201 });
 }

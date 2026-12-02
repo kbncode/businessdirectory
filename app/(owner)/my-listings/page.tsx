@@ -22,16 +22,16 @@ export default async function MyListingsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <MakeOfferAction ownerId={session.user.id} className="text-sm" />
           <Link href="/register" className={buttonClasses("primary")}>
-            List a new business
+            Register a new business
           </Link>
         </div>
       </div>
 
       {listings.length === 0 ? (
         <p className="mt-8 text-sm text-stone">
-          You haven&apos;t listed a business yet.{" "}
+          You haven&apos;t registered a business yet.{" "}
           <Link href="/register" className="underline">
-            List your business
+            Register your business
           </Link>{" "}
           to get started.
         </p>

@@ -9,7 +9,7 @@ export const SYSTEM_ROUTES = [
   { value: "/gallery", label: "Gallery" },
   { value: "/events", label: "Events" },
   { value: "/contact", label: "Contact Us" },
-  { value: "/register", label: "List Your Business" },
+  { value: "/register", label: "Register your business" },
 ] as const;
 
 export interface HeaderMenuItemFormValues {

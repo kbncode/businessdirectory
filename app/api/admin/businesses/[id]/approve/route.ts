@@ -4,6 +4,7 @@ import { getAdminSession } from "@/lib/auth";
 import { approveBusiness } from "@/lib/queries/admin-business";
 import { sendEmail } from "@/lib/email";
 import ListingApproved from "@/emails/ListingApproved";
+import { revalidateHome } from "@/lib/home-cache";
 
 export async function POST(_request: Request, { params }: { params: { id: string } }) {
   const session = await getAdminSession();
@@ -28,6 +29,7 @@ export async function POST(_request: Request, { params }: { params: { id: string
     }
 
     revalidatePath(`/business/${business.slug}`);
+    revalidateHome("listings");
     return NextResponse.json({ business });
   } catch (error) {
     console.error(`Failed to approve business ${params.id}:`, error);

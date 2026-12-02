@@ -1,10 +1,16 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
 import { hashToken } from "@/lib/tokens";
 
-export type ResetPasswordState = { error?: string; success?: boolean };
+export type ResetPasswordState = {
+  error?: string;
+  // The link can't be used any more (expired, already used, or replaced).
+  linkInvalid?: boolean;
+  fieldErrors?: { password?: string; confirm?: string };
+};
 
 export async function resetPasswordAction(
   _prevState: ResetPasswordState,
@@ -12,27 +18,37 @@ export async function resetPasswordAction(
 ): Promise<ResetPasswordState> {
   const token = String(formData.get("token") || "");
   const password = String(formData.get("password") || "");
+  const confirm = String(formData.get("confirm") || "");
 
-  if (!token) {
-    return { error: "Missing or invalid reset token." };
-  }
-  if (password.length < 8) {
-    return { error: "Password must be at least 8 characters." };
-  }
+  if (!token) return { linkInvalid: true };
 
-  const tokenHash = hashToken(token);
-  const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash } });
-
-  if (!record || record.usedAt || record.expiresAt < new Date()) {
-    return { error: "This reset link is invalid or has expired." };
-  }
+  const fieldErrors: NonNullable<ResetPasswordState["fieldErrors"]> = {};
+  if (!password) fieldErrors.password = "Create a new password.";
+  else if (password.length < 8) fieldErrors.password = "Use at least 8 characters.";
+  if (!confirm) fieldErrors.confirm = "Type the new password again.";
+  else if (password && confirm !== password) fieldErrors.confirm = "The passwords don't match.";
+  if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
 
   const passwordHash = await hashPassword(password);
+  const now = new Date();
 
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: record.userId }, data: { passwordHash } }),
-    prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
-  ]);
+  // Claim the token atomically: only one request can flip usedAt from null,
+  // so a link can't be used twice even by two simultaneous submits.
+  const updated = await prisma.$transaction(async (tx) => {
+    const record = await tx.passwordResetToken.findUnique({ where: { tokenHash: hashToken(token) } });
+    if (!record) return false;
+    const claimed = await tx.passwordResetToken.updateMany({
+      where: { id: record.id, usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
+    });
+    if (claimed.count !== 1) return false;
+    await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+    // Any other outstanding links for this account stop working too.
+    await tx.passwordResetToken.updateMany({ where: { userId: record.userId, usedAt: null }, data: { usedAt: now } });
+    return true;
+  });
 
-  return { success: true };
+  if (!updated) return { linkInvalid: true };
+
+  redirect("/login?reset=1");
 }

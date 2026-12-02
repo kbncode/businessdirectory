@@ -31,7 +31,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // ~30-day life of the JWT session this login is about to start.
         await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
 
-        return { id: user.id, email: user.email, name: user.name };
+        // "Keep me logged in" from the log-in form (sign-up always remembers).
+        const remember = (credentials as Record<string, unknown>)?.remember !== "0";
+        return { id: user.id, email: user.email, name: user.name, remember };
       },
     }),
   ],

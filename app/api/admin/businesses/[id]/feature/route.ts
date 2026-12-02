@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { MAX_FEATURED_LISTINGS, countActiveFeaturedBusinesses } from "@/lib/queries/business";
+import { revalidateHome } from "@/lib/home-cache";
 
 function parseDate(value: unknown): Date | null | undefined {
   if (value === null || value === "") return null;
@@ -57,5 +58,6 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     data: { isFeatured, featuredStartDate, featuredEndDate },
   });
 
+  revalidateHome("listings");
   return NextResponse.json({ business: updated });
 }

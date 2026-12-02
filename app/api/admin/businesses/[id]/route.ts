@@ -4,6 +4,7 @@ import { getAdminSession } from "@/lib/auth";
 import { deleteAsset } from "@/lib/blob-storage";
 import { getBusinessForAdmin, deleteBusiness } from "@/lib/queries/admin-business";
 import { applyBusinessEdit } from "@/lib/business-edit";
+import { revalidateHome } from "@/lib/home-cache";
 
 // sharp (via compressImage, inside applyBusinessEdit) needs the Node.js
 // runtime — never move this route to Edge.
@@ -44,6 +45,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   }
 
   revalidatePath(`/business/${result.business.slug}`);
+  revalidateHome("listings");
   return NextResponse.json({ business: result.business });
 }
 
@@ -68,5 +70,6 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
   if (existing.photoUrl) await deleteAsset(existing.photoUrl).catch(() => {});
   if (existing.brochureUrl) await deleteAsset(existing.brochureUrl).catch(() => {});
 
+  revalidateHome("listings");
   return NextResponse.json({ ok: true });
 }

@@ -11,7 +11,7 @@ export default async function AdminBusinessSubCategoriesPage() {
     <MasterDataManager
       tableSlug="business-sub-categories"
       entityLabel="Sub-category"
-      items={subCategories.map((s) => ({ id: s.id, name: s.name, parentId: s.mainCategoryId }))}
+      items={subCategories}
       parentOptions={mainCategories.map((c) => ({ id: c.id, name: c.name }))}
       parentLabel="Main category"
       searchable

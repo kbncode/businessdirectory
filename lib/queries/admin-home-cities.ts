@@ -46,6 +46,14 @@ export async function setCityIcon(cityId: string, iconUrl: string | null) {
   return feature;
 }
 
+// Optional pinned position on the home page (1 = first). null = automatic
+// (sorted by number of approved listings).
+export async function setCityDisplayOrder(cityId: string, displayOrder: number | null) {
+  const feature = await prisma.homeCityFeature.update({ where: { cityId }, data: { displayOrder } });
+  revalidateTag("home-cities");
+  return feature;
+}
+
 export async function getHomeCityFeatureByCityId(cityId: string) {
   return prisma.homeCityFeature.findUnique({ where: { cityId } });
 }

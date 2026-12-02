@@ -9,7 +9,7 @@ import { AdminToast, type AdminToastValue } from "@/components/admin/AdminToast"
 import { cn } from "@/lib/utils";
 import { PROMOTION_IMAGE_MAX_WIDTH } from "@/lib/promotion-constants";
 
-// Matches the aspect-[4/3] box PromotionOfferCard renders images in — the
+// Matches the aspect-[4/3] box offer image box (aspect 4:3) uses — the
 // crop modal exports at that same ratio so what the owner approves here is
 // exactly what visitors see, not re-cropped a second time by object-cover.
 const PROMOTION_IMAGE_ASPECT_RATIO = 4 / 3;

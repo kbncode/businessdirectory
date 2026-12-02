@@ -1,24 +1,50 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { buttonClasses } from "@/components/ui/Button";
-import { getAppMessage } from "@/lib/queries/app-messages";
+import { ArrowRight, CircleCheck, List } from "lucide-react";
+import { BusinessFormLayout } from "@/components/register/BusinessFormLayout";
 
-export default async function RegisterSuccessPage() {
-  const message = await getAppMessage("Registration Success!");
+export const metadata: Metadata = {
+  title: "Listing submitted",
+  robots: { index: false },
+};
 
+// Step 3 of 3, shown after a successful "Submit for review".
+export default function RegisterSuccessPage() {
   return (
-    <div className="mx-auto max-w-xl px-4 py-20 text-center">
-      <h1 className="font-display text-2xl font-bold text-ink">Thank you</h1>
-
-      {message && <p className="mt-4 text-sm text-ink">{message}</p>}
-
-      <div className="mt-6 rounded-sm border border-approvedGreen/30 bg-approvedGreen/10 p-4 text-sm text-approvedGreen">
-        Your listing is <strong>pending admin review</strong> and won&apos;t be visible on the public directory until
-        it&apos;s approved.
-      </div>
-
-      <Link href="/" className={buttonClasses("primary", "mt-8 inline-flex")}>
-        Back to home
-      </Link>
-    </div>
+    <BusinessFormLayout
+      step={3}
+      title="Thanks! Your listing is under review"
+      intro="An admin reviews every listing before it appears publicly. We'll email you when it's approved, and you can follow its status in My listings."
+    >
+      <section className="max-w-3xl rounded-[18px] border border-line bg-surface p-[18px] sm:p-[28px]">
+        <div className="flex gap-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-btn bg-verified-soft text-verified" aria-hidden="true">
+            <CircleCheck className="h-5 w-5" strokeWidth={2} />
+          </span>
+          <div>
+            <h2 className="font-heading text-xl font-semibold text-fg">Submitted for review</h2>
+            <p className="mt-1 text-sm text-muted">
+              Your listing stays hidden from the directory until it&apos;s approved.
+            </p>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <Link
+            href="/dashboard"
+            className="focus-ring inline-flex min-h-tap items-center justify-center gap-2 rounded-btn bg-primary px-6 font-semibold text-white transition-colors duration-base hover:bg-primary-hover"
+          >
+            Go to dashboard
+            <ArrowRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+          </Link>
+          <Link
+            href="/my-listings"
+            className="focus-ring inline-flex min-h-tap items-center justify-center gap-2 rounded-btn border border-line bg-surface px-6 font-semibold text-fg transition-colors duration-base hover:border-primary hover:text-primary"
+          >
+            <List className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+            View my listings
+          </Link>
+        </div>
+      </section>
+    </BusinessFormLayout>
   );
 }

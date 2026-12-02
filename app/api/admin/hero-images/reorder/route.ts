@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { revalidateHome } from "@/lib/home-cache";
 
 export async function POST(request: Request) {
   const session = await getAdminSession();
@@ -19,5 +20,6 @@ export async function POST(request: Request) {
     orderedIds.map((id, index) => prisma.heroImage.update({ where: { id }, data: { sortOrder: index } }))
   );
 
+  revalidateHome("hero");
   return NextResponse.json({ ok: true });
 }

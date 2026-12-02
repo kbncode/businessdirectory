@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { isMasterDataTable, tableHasParent, updateMasterDataItem, deleteMasterDataItem } from "@/lib/master-data-registry";
+import {
+  isMasterDataTable,
+  updateMasterDataItem,
+  deleteMasterDataItem,
+  parseMasterDataBody,
+} from "@/lib/master-data-registry";
+import { MasterDataInputError } from "@/lib/queries/admin-master-data";
 
+// Partial update: any of name, parentId, displayOrder, isActive.
 export async function PATCH(request: Request, { params }: { params: { table: string; id: string } }) {
   const session = await getAdminSession();
   if (!session?.user) {
@@ -12,26 +19,25 @@ export async function PATCH(request: Request, { params }: { params: { table: str
     return NextResponse.json({ error: "Unknown master data table." }, { status: 404 });
   }
 
-  const body = await request.json().catch(() => null);
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
-  const parentId = typeof body?.parentId === "string" ? body.parentId.trim() : "";
-
-  if (!name) {
-    return NextResponse.json({ error: "Name is required." }, { status: 400 });
-  }
-  if (tableHasParent(params.table) && !parentId) {
-    return NextResponse.json({ error: "Please select a parent." }, { status: 400 });
+  const parsed = parseMasterDataBody(params.table, await request.json().catch(() => null), true);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
   try {
-    const item = await updateMasterDataItem(params.table, params.id, name, parentId);
+    const item = await updateMasterDataItem(params.table, params.id, parsed.patch);
     return NextResponse.json({ item });
   } catch (error) {
+    if (error instanceof MasterDataInputError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error(`Failed to update ${params.table} row ${params.id}:`, error);
     return NextResponse.json({ error: "Failed to save changes." }, { status: 500 });
   }
 }
 
+// Blocked (409) while any listing or child record uses the row; the
+// message says how many, and suggests deactivating instead.
 export async function DELETE(_request: Request, { params }: { params: { table: string; id: string } }) {
   const session = await getAdminSession();
   if (!session?.user) {

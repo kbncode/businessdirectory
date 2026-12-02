@@ -5,10 +5,6 @@ export default async function AdminCountriesPage() {
   const countries = await listCountries();
 
   return (
-    <MasterDataManager
-      tableSlug="countries"
-      entityLabel="Country"
-      items={countries.map((c) => ({ id: c.id, name: c.name }))}
-    />
+    <MasterDataManager tableSlug="countries" entityLabel="Country" items={countries} childLabel="states or cities" />
   );
 }

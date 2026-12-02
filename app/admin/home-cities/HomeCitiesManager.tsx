@@ -18,17 +18,19 @@ interface CityRow {
   featured: boolean;
   iconUrl: string | null;
   sortOrder: number;
+  displayOrder: number | null;
 }
 
 function toRow(city: CityWithFeature): CityRow {
   return {
     id: city.id,
     name: city.name,
-    stateName: city.state.name,
+    stateName: city.state?.name ?? "",
     featureId: city.homeFeature?.id ?? null,
     featured: city.homeFeature?.isActive ?? false,
     iconUrl: city.homeFeature?.iconUrl ?? null,
     sortOrder: city.homeFeature?.sortOrder ?? 0,
+    displayOrder: city.homeFeature?.displayOrder ?? null,
   };
 }
 
@@ -106,6 +108,38 @@ export function HomeCitiesManager({ initialCities }: { initialCities: CityWithFe
     updateCity(cityId, { iconUrl });
   }
 
+  async function saveDisplayOrder(city: CityRow, raw: string) {
+    const trimmed = raw.trim();
+    const next = trimmed === "" ? null : Number(trimmed);
+    if (next === city.displayOrder) return;
+    if (next !== null && (!Number.isInteger(next) || next < 1 || next > 99)) {
+      setToast({ message: "Position must be a whole number from 1 to 99, or empty.", tone: "error" });
+      return;
+    }
+    setBusyCityId(city.id);
+    try {
+      const res = await fetch(`/api/admin/home-cities/${city.id}/display-order`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayOrder: next }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setToast({ message: data.error ?? "Failed to save position.", tone: "error" });
+        return;
+      }
+      updateCity(city.id, { displayOrder: next });
+      setToast({
+        message: next === null ? `"${city.name}" now uses automatic order.` : `"${city.name}" pinned to position ${next}.`,
+        tone: "success",
+      });
+    } catch {
+      setToast({ message: "Failed to save position.", tone: "error" });
+    } finally {
+      setBusyCityId(null);
+    }
+  }
+
   function handleIconRemoved(cityId: string) {
     updateCity(cityId, { iconUrl: null });
   }
@@ -172,6 +206,24 @@ export function HomeCitiesManager({ initialCities }: { initialCities: CityWithFe
                   <p className="truncate text-sm font-medium text-ink">{city.name}</p>
                   <p className="text-xs text-stone">{city.stateName}</p>
                 </div>
+                <label className="flex shrink-0 items-center gap-1.5 text-xs text-stone">
+                  Position
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    step={1}
+                    placeholder="Auto"
+                    defaultValue={city.displayOrder ?? ""}
+                    disabled={busyCityId === city.id}
+                    onBlur={(e) => saveDisplayOrder(city, e.currentTarget.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                    }}
+                    aria-label={`Home page position for ${city.name} (empty = automatic)`}
+                    className={cn(inputClass, "w-20 px-2 py-1")}
+                  />
+                </label>
                 <CityIconControl
                   cityId={city.id}
                   iconUrl={city.iconUrl}

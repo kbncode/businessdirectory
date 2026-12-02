@@ -1,82 +1,142 @@
 [
   {
     "id": "MC1",
-    "name": "Agriculture & Allied Industries"
+    "name": "Agriculture & Allied Industries",
+    "slug": "agriculture-allied-industries",
+    "icon": "sprout",
+    "color": "lime"
   },
   {
     "id": "MC2",
-    "name": "Manufacturing"
+    "name": "Manufacturing",
+    "slug": "manufacturing",
+    "icon": "factory",
+    "color": "stone"
   },
   {
     "id": "MC3",
-    "name": "Information Technology & Software Services"
+    "name": "Information Technology & Software Services",
+    "slug": "information-technology-software-services",
+    "icon": "monitor",
+    "color": "indigo"
   },
   {
     "id": "MC4",
-    "name": "Healthcare & Medical Services"
+    "name": "Healthcare & Medical Services",
+    "slug": "healthcare-medical-services",
+    "icon": "heart-pulse",
+    "color": "rose"
   },
   {
     "id": "MC5",
-    "name": "Education & Training"
+    "name": "Education & Training",
+    "slug": "education-training",
+    "icon": "graduation-cap",
+    "color": "sky"
   },
   {
     "id": "MC6",
-    "name": "Financial Services"
+    "name": "Financial Services",
+    "slug": "financial-services",
+    "icon": "indian-rupee",
+    "color": "orange"
   },
   {
     "id": "MC7",
-    "name": "Retail Trade"
+    "name": "Retail Trade",
+    "slug": "retail-trade",
+    "icon": "shopping-bag",
+    "color": "orange"
   },
   {
     "id": "MC8",
-    "name": "Construction & Real Estate"
+    "name": "Construction & Real Estate",
+    "slug": "construction-real-estate",
+    "icon": "building",
+    "color": "amber"
   },
   {
     "id": "MC9",
-    "name": "Transportation & Logistics"
+    "name": "Transportation & Logistics",
+    "slug": "transportation-logistics",
+    "icon": "truck",
+    "color": "blue"
   },
   {
     "id": "MC10",
-    "name": "Hospitality & Tourism"
+    "name": "Hospitality & Tourism",
+    "slug": "hospitality-tourism",
+    "icon": "plane",
+    "color": "pink"
   },
   {
     "id": "MC11",
-    "name": "Professional Services"
+    "name": "Professional Services",
+    "slug": "professional-services",
+    "icon": "briefcase",
+    "color": "purple"
   },
   {
     "id": "MC12",
-    "name": "Personal Services"
+    "name": "Personal Services",
+    "slug": "personal-services",
+    "icon": "scissors",
+    "color": "violet"
   },
   {
     "id": "MC13",
-    "name": "Media & Entertainment"
+    "name": "Media & Entertainment",
+    "slug": "media-entertainment",
+    "icon": "clapperboard",
+    "color": "fuchsia"
   },
   {
     "id": "MC14",
-    "name": "Energy & Power"
+    "name": "Energy & Power",
+    "slug": "energy-power",
+    "icon": "zap",
+    "color": "yellow"
   },
   {
     "id": "MC15",
-    "name": "Telecommunications"
+    "name": "Telecommunications",
+    "slug": "telecommunications",
+    "icon": "radio",
+    "color": "cyan"
   },
   {
     "id": "MC16",
-    "name": "Environmental Services"
+    "name": "Environmental Services",
+    "slug": "environmental-services",
+    "icon": "globe",
+    "color": "emerald"
   },
   {
     "id": "MC17",
-    "name": "Import & Export"
+    "name": "Import & Export",
+    "slug": "import-export",
+    "icon": "package",
+    "color": "teal"
   },
   {
     "id": "MC18",
-    "name": "Non-Profit & Social Services"
+    "name": "Non-Profit & Social Services",
+    "slug": "non-profit-social-services",
+    "icon": "hand-heart",
+    "color": "red"
   },
   {
     "id": "MC19",
-    "name": "Government & Public Services"
+    "name": "Government & Public Services",
+    "slug": "government-public-services",
+    "icon": "landmark",
+    "color": "slate"
   },
   {
     "id": "MC20",
-    "name": "Sports & Recreation"
+    "name": "Sports & Recreation",
+    "slug": "sports-recreation",
+    "icon": "trophy",
+    "color": "lime"
   }
 ]

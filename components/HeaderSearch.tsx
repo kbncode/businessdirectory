@@ -7,7 +7,8 @@ import { Search, X } from "lucide-react";
 // The hero search on "/" is the single primary search entry point — the
 // header shows nothing there. Everywhere else (e.g. /browse) it collapses
 // to an icon that expands into a small search field on click, instead of
-// an always-visible input competing with the hero search.
+// an always-visible input competing with the hero search. (Desktop only;
+// on mobile the search field lives in the header's drop-down menu.)
 export function HeaderSearch() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -20,15 +21,15 @@ export function HeaderSearch() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Search businesses"
-        className="rounded-sm p-2 text-ink transition-colors hover:bg-sand"
+        className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-btn text-fg transition-colors duration-base hover:bg-primary-soft hover:text-primary"
       >
-        <Search className="h-4 w-4" strokeWidth={1.75} />
+        <Search className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
       </button>
     );
   }
 
   return (
-    <form action="/browse" method="GET" className="flex w-full items-center gap-1 sm:w-auto">
+    <form action="/browse" method="GET" role="search" className="flex items-center gap-1">
       <label htmlFor="header-search" className="sr-only">
         Search businesses
       </label>
@@ -38,15 +39,15 @@ export function HeaderSearch() {
         name="q"
         autoFocus
         placeholder="Search businesses"
-        className="w-full rounded-sm border border-ink bg-paper px-3 py-1.5 text-sm text-ink placeholder:text-stone focus:outline-none focus:ring-1 focus:ring-signalOrange sm:w-56"
+        className="min-h-tap w-56 rounded-btn border border-line bg-canvas px-3 text-sm text-fg placeholder:text-muted focus:border-primary focus:outline-none"
       />
       <button
         type="button"
         onClick={() => setOpen(false)}
         aria-label="Close search"
-        className="shrink-0 rounded-sm p-1.5 text-stone hover:text-ink"
+        className="focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn text-muted transition-colors duration-base hover:text-fg"
       >
-        <X className="h-4 w-4" strokeWidth={1.75} />
+        <X className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
       </button>
     </form>
   );

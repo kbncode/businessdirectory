@@ -64,13 +64,21 @@ export function InstallPrompt() {
 
   if (isStandalone || dismissed) return null;
 
+  // Floating card, not an in-flow bar: it appears only after the browser
+  // fires beforeinstallprompt (after load), and as an in-flow bar above the
+  // header it pushed the whole page down (layout shift). Sits above the
+  // mobile bottom tab bar.
+  const shell =
+    "fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-lg flex-wrap items-center justify-center gap-3 rounded-lg border border-sand bg-paper px-4 py-3 text-center text-sm text-ink shadow-lg md:inset-x-auto md:bottom-6 md:right-6 md:max-w-sm";
+  const dismissClass = "inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center px-2 text-sm underline";
+
   if (isIOS) {
     return (
-      <div className="flex items-center justify-center gap-3 border-b border-sand bg-sand/60 px-4 py-2 text-center text-sm text-ink">
+      <div role="region" aria-label="Install app" className={shell}>
         <span>
           To install: tap <strong>Share</strong>, then &quot;Add to Home Screen&quot;.
         </span>
-        <button type="button" onClick={handleDismiss} className="shrink-0 text-xs underline">
+        <button type="button" onClick={handleDismiss} className={dismissClass}>
           Dismiss
         </button>
       </div>
@@ -80,13 +88,13 @@ export function InstallPrompt() {
   if (!deferredPrompt) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3 border-b border-sand bg-sand/60 px-4 py-2 text-sm text-ink">
+    <div role="region" aria-label="Install app" className={shell}>
       <span>Install KBN Business Directory for quick access, even offline.</span>
       <div className="flex shrink-0 items-center gap-2">
-        <button type="button" onClick={handleInstall} className={buttonClasses("primary")}>
+        <button type="button" onClick={handleInstall} className={buttonClasses("primary", "min-h-[44px]")}>
           Install app
         </button>
-        <button type="button" onClick={handleDismiss} className="text-xs underline">
+        <button type="button" onClick={handleDismiss} className={dismissClass}>
           Not now
         </button>
       </div>

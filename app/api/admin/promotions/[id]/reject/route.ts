@@ -3,6 +3,7 @@ import { getAdminSession } from "@/lib/auth";
 import { rejectPromotion } from "@/lib/queries/admin-promotions";
 import { sendEmail } from "@/lib/email";
 import PromotionRejected from "@/emails/PromotionRejected";
+import { revalidateHome } from "@/lib/home-cache";
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   const session = await getAdminSession();
@@ -30,6 +31,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
       console.error(`Failed to send PromotionRejected email for promotion ${promotion.id}:`, emailError);
     }
 
+    revalidateHome("offers");
     return NextResponse.json({ promotion });
   } catch (error) {
     console.error(`Failed to reject promotion ${params.id}:`, error);

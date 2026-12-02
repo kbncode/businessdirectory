@@ -129,64 +129,99 @@ model HeroImage {
 // ---------- Master data ----------
 
 model Country {
-  id         String     @id
-  name       String     @unique
-  states     State[]
-  businesses Business[]
+  id           String     @id
+  name         String     @unique
+  // Admin Master Data: inactive records stay on existing listings but are
+  // not offered in the business form. Lists sort by displayOrder, then name.
+  isActive     Boolean    @default(true)
+  displayOrder Int        @default(0)
+  states       State[]
+  // Cities sit under a state, or directly under a country that has no states.
+  cities       City[]
+  businesses   Business[]
 
   @@map("countries")
 }
 
 model State {
-  id         String     @id
-  name       String
-  countryId  String
-  country    Country    @relation(fields: [countryId], references: [id])
-  cities     City[]
-  businesses Business[]
+  id           String     @id
+  name         String
+  countryId    String
+  country      Country    @relation(fields: [countryId], references: [id])
+  // Admin Master Data: inactive records stay on existing listings but are
+  // not offered in the business form. Lists sort by displayOrder, then name.
+  isActive     Boolean    @default(true)
+  displayOrder Int        @default(0)
+  cities       City[]
+  businesses   Business[]
 
   @@index([countryId])
   @@map("states")
 }
 
 model City {
-  id      String @id
-  name    String
-  stateId String
-  state   State  @relation(fields: [stateId], references: [id])
+  id           String  @id
+  name         String
+  // Always set (copied from the state when there is one). stateId is null
+  // only for cities of a country that has no states.
+  countryId    String
+  country      Country @relation(fields: [countryId], references: [id])
+  stateId      String?
+  state        State?  @relation(fields: [stateId], references: [id], onDelete: Restrict)
+  // Admin Master Data: inactive records stay on existing listings but are
+  // not offered in the business form. Lists sort by displayOrder, then name.
+  isActive     Boolean @default(true)
+  displayOrder Int     @default(0)
+
+  // Optional icon: a key from CATEGORY_ICONS (lib/category-style.tsx).
+  // The home "Browse by city" card uses it when no landmark image is uploaded.
+  icon String?
 
   homeFeature HomeCityFeature?
+  businesses  Business[]
 
   @@index([stateId])
+  @@index([countryId])
   @@index([name])
   @@map("cities")
 }
 
 model HomeCityFeature {
-  id        String   @id @default(cuid())
-  cityId    String   @unique
-  city      City     @relation(fields: [cityId], references: [id])
-  iconUrl   String?
-  isActive  Boolean  @default(true)
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
+  id           String   @id @default(cuid())
+  cityId       String   @unique
+  city         City     @relation(fields: [cityId], references: [id])
+  iconUrl      String?
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  // Optional pinned position on the home page (1 = first). Null = automatic
+  // (sorted by number of approved listings). See lib/queries/home-cities.ts.
+  displayOrder Int?
+  createdAt    DateTime @default(now())
 
   @@index([isActive, sortOrder])
   @@map("home_city_features")
 }
 
 model BusinessEntity {
-  id         String     @id
-  name       String     @unique
-  businesses Business[]
+  id           String     @id
+  name         String     @unique
+  // Admin Master Data: inactive records stay on existing listings but are
+  // not offered in the business form. Lists sort by displayOrder, then name.
+  isActive     Boolean    @default(true)
+  displayOrder Int        @default(0)
+  businesses   Business[]
 
   @@map("business_entities")
 }
 
 model BusinessType {
-  id         String     @id
-  name       String     @unique
-  businesses Business[]
+  id           String     @id
+  name         String     @unique
+  // Admin Master Data: inactive records stay on existing listings but are
+  // not offered in the business form. Lists sort by displayOrder, then name.
+  isActive     Boolean    @default(true)
+  displayOrder Int        @default(0)
+  businesses   Business[]
 
   @@map("business_types")
 }
@@ -194,6 +229,17 @@ model BusinessType {
 model BusinessMainCategory {
   id            String                @id
   name          String                @unique
+  // URL slug for /browse?category=…; unique, lowercase a-z 0-9 and hyphens.
+  slug          String                @unique
+  // Card look on the home page, /browse and the business form, set in /admin/master-data/business-main-categories.
+  // Both optional: null falls back to the keyword map in lib/category-style.tsx.
+  // icon = a key from CATEGORY_ICONS, color = a key from CATEGORY_COLORS.
+  icon          String?
+  color         String?
+  // Admin Master Data: inactive records stay on existing listings but are
+  // not offered in the business form. Lists sort by displayOrder, then name.
+  isActive      Boolean               @default(true)
+  displayOrder  Int                   @default(0)
   subCategories BusinessSubCategory[]
   businesses    Business[]
 
@@ -205,6 +251,10 @@ model BusinessSubCategory {
   name           String
   mainCategoryId String
   mainCategory   BusinessMainCategory     @relation(fields: [mainCategoryId], references: [id])
+  // Admin Master Data: inactive records stay on existing listings but are
+  // not offered in the business form. Lists sort by displayOrder, then name.
+  isActive       Boolean                  @default(true)
+  displayOrder   Int                      @default(0)
   businesses     BusinessSubCategoryMap[]
 
   @@index([mainCategoryId])
@@ -212,6 +262,13 @@ model BusinessSubCategory {
 }
 
 // ---------- Core listing ----------
+
+// What the listing photo shows (set in the business form). Null = not
+// stated (older listings): the site then guesses from the image (lib/image-fit.ts).
+enum BusinessImageType {
+  LOGO
+  PHOTO
+}
 
 enum BusinessStatus {
   PENDING
@@ -252,6 +309,11 @@ model Business {
   country     Country @relation(fields: [countryId], references: [id])
   stateId     String?
   state       State?  @relation(fields: [stateId], references: [id])
+  // cityId is the Master Data city; city keeps its name (copied on save)
+  // for search, browse filters and display. Empty when the country/state
+  // has no cities in Master Data.
+  cityId      String?
+  cityRecord  City?   @relation(fields: [cityId], references: [id], onDelete: Restrict)
   city        String
   area        String?
   nativePlace String?
@@ -263,6 +325,8 @@ model Business {
   socialLinks      String?
 
   photoUrl       String?
+  // LOGO is shown whole (contain), PHOTO fills the frame (cover).
+  imageType      BusinessImageType?
   brochureUrl    String?
   additionalNote String?
 
@@ -294,9 +358,20 @@ model Business {
 
   @@index([countryId, stateId, city, status])
   @@index([mainCategoryId, status])
+  @@index([cityId])
   @@index([submittedById])
   @@index([status, createdAt])
   @@index([isFeatured, status])
+  // Home page: approved-listing counts grouped by city and by category.
+  @@index([status, city])
+  @@index([status, mainCategoryId])
+  // /browse "Recently updated" sort.
+  @@index([status, updatedAt])
+  // Also on this table, created in raw SQL because Prisma cannot express
+  // them (do not let `prisma migrate dev` drop them):
+  //   businesses_searchVector_idx          GIN on searchVector (keyword search)
+  //   businesses_status_lower_city_idx     (status, lower(trim(city)))  /browse city filter
+  //   businesses_status_lower_name_idx     (status, lower(businessName)) /browse Name A–Z sort
   @@map("businesses")
 }
 
@@ -537,4 +612,30 @@ model SiteVisit {
   @@unique([visitorKey, viewDate])
   @@index([viewDate])
   @@map("site_visits")
+}
+
+// ---------- Home page "Our Activities" ----------
+
+enum ActivityType {
+  BUSINESS
+  SOCIAL
+}
+
+// Cards in the home page "Our Activities" section, managed in
+// /admin/activities. Grouped by type, ordered by sortOrder, inactive rows
+// hidden. metaIcon is a key from lib/activity-icons.ts.
+model Activity {
+  id          String       @id @default(cuid())
+  title       String
+  description String
+  type        ActivityType
+  metaLine    String?
+  metaIcon    String?
+  sortOrder   Int          @default(0)
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([isActive, type, sortOrder])
+  @@map("activities")
 }

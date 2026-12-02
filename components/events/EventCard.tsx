@@ -20,7 +20,13 @@ export function EventCard({ event }: { event: Event }) {
       <div className="aspect-[4/3] w-full shrink-0 overflow-hidden bg-sand">
         {event.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- Blob-hosted photo, host not known ahead of time
-          <img src={event.photoUrl} alt={event.title} className="h-full w-full object-cover" />
+          <img
+            src={event.photoUrl}
+            alt={event.title}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2">
             <span className="flex h-10 w-10 items-center justify-center rounded-full border border-stone/30 bg-paper">

@@ -33,11 +33,14 @@ async function main() {
   }
 
   console.log('Seeding cities...');
+  const countryOfState = new Map((states as { id: string; countryId: string }[]).map((s) => [s.id, s.countryId]));
   for (const c of cities as { id: string; name: string; stateId: string }[]) {
+    // Cities also carry their country (see the City model).
+    const countryId = countryOfState.get(c.stateId)!;
     await prisma.city.upsert({
       where: { id: c.id },
-      update: { name: c.name, stateId: c.stateId },
-      create: { id: c.id, name: c.name, stateId: c.stateId },
+      update: { name: c.name, stateId: c.stateId, countryId },
+      create: { id: c.id, name: c.name, stateId: c.stateId, countryId },
     });
   }
 
@@ -60,11 +63,12 @@ async function main() {
   }
 
   console.log('Seeding main categories...');
-  for (const m of mainCategories as { id: string; name: string }[]) {
+  for (const m of mainCategories as { id: string; name: string; slug: string; icon: string; color: string }[]) {
+    // Re-seeding only renames; slug/icon/colour stay as the admin set them.
     await prisma.businessMainCategory.upsert({
       where: { id: m.id },
       update: { name: m.name },
-      create: { id: m.id, name: m.name },
+      create: { id: m.id, name: m.name, slug: m.slug, icon: m.icon, color: m.color },
     });
   }
 

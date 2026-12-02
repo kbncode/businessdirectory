@@ -1,47 +1,51 @@
-function SkeletonCard() {
-  return (
-    <div className="flex flex-col overflow-hidden rounded-sm border border-sand bg-paper">
-      <div className="aspect-[4/3] w-full animate-pulse bg-sand" />
-      <div className="flex flex-col gap-2 p-4">
-        <div className="h-5 w-2/3 animate-pulse rounded-sm bg-sand" />
-        <div className="h-4 w-1/2 animate-pulse rounded-sm bg-sand" />
-        <div className="h-4 w-1/3 animate-pulse rounded-sm bg-sand" />
-        <div className="h-4 w-full animate-pulse rounded-sm bg-sand" />
-      </div>
-    </div>
-  );
+// Skeleton for the first load of /browse (navigating here from another
+// page). Filter changes on /browse itself keep the current page visible
+// while new results load, so this doesn't flash on every checkbox.
+
+function Bar({ className }: { className: string }) {
+  return <div className={`animate-pulse rounded-btn bg-line motion-reduce:animate-none ${className}`} />;
 }
 
-function SkeletonField() {
+function SkeletonCard() {
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="h-3 w-16 animate-pulse rounded-sm bg-sand" />
-      <div className="h-9 w-full animate-pulse rounded-sm bg-sand" />
+    <div className="overflow-hidden rounded-card border border-line bg-surface">
+      <div className="aspect-[16/10] w-full animate-pulse bg-line motion-reduce:animate-none" />
+      <div className="flex flex-col gap-3 p-4">
+        <Bar className="h-6 w-1/2" />
+        <Bar className="h-5 w-3/4" />
+        <Bar className="h-4 w-1/3" />
+      </div>
     </div>
   );
 }
 
 export default function BrowseLoading() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="h-7 w-64 animate-pulse rounded-sm bg-sand" />
-
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[280px_1fr]">
-        <aside className="hidden flex-col gap-5 lg:flex">
-          <SkeletonField />
-          <div className="h-px w-full bg-sand" />
-          <div className="h-4 w-20 animate-pulse rounded-sm bg-sand" />
-          {Array.from({ length: 3 }).map((_, i) => (
-            <SkeletonField key={i} />
-          ))}
-        </aside>
-
-        <div>
-          <div className="h-4 w-40 animate-pulse rounded-sm bg-sand" />
-          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <SkeletonCard key={i} />
+    <div aria-busy="true" aria-label="Loading businesses">
+      <div className="border-b border-line bg-surface px-4 pb-6 pt-10">
+        <div className="mx-auto max-w-page">
+          <Bar className="h-4 w-40" />
+          <Bar className="mt-4 h-10 w-72" />
+          <Bar className="mt-3 h-5 w-96 max-w-full" />
+          <Bar className="mt-6 h-14 w-full max-w-3xl" />
+          <div className="mt-6 flex gap-2 overflow-hidden">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Bar key={i} className="h-11 w-28 shrink-0 rounded-chip" />
             ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-canvas px-4 py-10">
+        <div className="mx-auto grid max-w-page grid-cols-1 gap-8 min-[900px]:grid-cols-[272px_1fr]">
+          <div className="hidden h-[560px] rounded-card border border-line bg-surface min-[900px]:block" />
+          <div>
+            <Bar className="h-7 w-56" />
+            <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-5">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <SkeletonCard key={i} />
+              ))}
+            </div>
           </div>
         </div>
       </div>

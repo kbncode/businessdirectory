@@ -8,9 +8,10 @@ export default async function AdminStatesPage() {
     <MasterDataManager
       tableSlug="states"
       entityLabel="State"
-      items={states.map((s) => ({ id: s.id, name: s.name, parentId: s.countryId }))}
+      items={states}
       parentOptions={countries.map((c) => ({ id: c.id, name: c.name }))}
       parentLabel="Country"
+      childLabel="cities"
     />
   );
 }

@@ -79,6 +79,25 @@ export async function rateLimit(identifier: string, limit: number, windowSeconds
   return { success: result.success, limit: result.limit, remaining: result.remaining, reset: result.reset };
 }
 
+/**
+ * Checks a limit WITHOUT counting this call. Pair with rateLimit() to count
+ * only some events, e.g. failed log-ins: peek before trying the password,
+ * record with rateLimit() only when it was wrong.
+ */
+export async function peekRateLimit(identifier: string, limit: number, windowSeconds: number): Promise<RateLimitResult> {
+  if (!hasRealUpstashCredentials()) {
+    const key = `${identifier}:${limit}:${windowSeconds}`;
+    const now = Date.now();
+    const windowMs = windowSeconds * 1000;
+    const timestamps = (memoryStore.get(key) ?? []).filter((t) => now - t < windowMs);
+    const remaining = Math.max(0, limit - timestamps.length);
+    return { success: remaining > 0, limit, remaining, reset: timestamps.length ? timestamps[0] + windowMs : now };
+  }
+
+  const { remaining, reset } = await getLimiter(limit, windowSeconds).getRemaining(identifier);
+  return { success: remaining > 0, limit, remaining, reset };
+}
+
 /** Extracts the client IP from standard proxy headers (Vercel sets x-forwarded-for). */
 export function getClientIp(request: Request): string {
   const forwardedFor = request.headers.get("x-forwarded-for");

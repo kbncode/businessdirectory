@@ -95,6 +95,13 @@ const withPWA = withPWAInit({
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  images: {
+    // AVIF first (smallest), WebP for browsers without AVIF support.
+    formats: ["image/avif", "image/webp"],
+    // Admin uploads (hero, etc.) live on Vercel Blob. Local-dev uploads
+    // under /uploads are same-origin and need no entry here.
+    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
+  },
   async headers() {
     return [
       {

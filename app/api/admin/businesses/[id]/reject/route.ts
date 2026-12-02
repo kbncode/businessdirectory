@@ -4,6 +4,7 @@ import { getAdminSession } from "@/lib/auth";
 import { rejectBusiness } from "@/lib/queries/admin-business";
 import { sendEmail } from "@/lib/email";
 import ListingRejected from "@/emails/ListingRejected";
+import { revalidateHome } from "@/lib/home-cache";
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   const session = await getAdminSession();
@@ -35,6 +36,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
     }
 
     revalidatePath(`/business/${business.slug}`);
+    revalidateHome("listings");
     return NextResponse.json({ business });
   } catch (error) {
     console.error(`Failed to reject business ${params.id}:`, error);

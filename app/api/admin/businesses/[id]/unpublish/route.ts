@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { unpublishBusiness } from "@/lib/queries/admin-business";
+import { revalidateHome } from "@/lib/home-cache";
 
 export async function POST(_request: Request, { params }: { params: { id: string } }) {
   const session = await getAdminSession();
@@ -12,6 +13,7 @@ export async function POST(_request: Request, { params }: { params: { id: string
   try {
     const business = await unpublishBusiness(params.id);
     revalidatePath(`/business/${business.slug}`);
+    revalidateHome("listings");
     return NextResponse.json({ business });
   } catch (error) {
     console.error(`Failed to unpublish business ${params.id}:`, error);

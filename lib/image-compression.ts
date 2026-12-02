@@ -9,17 +9,24 @@ export interface CompressedImage {
 
 export interface CompressImageOptions {
   maxWidth: number;
+  // Optional: also cap the height (the image then fits inside maxWidth × maxHeight).
+  maxHeight?: number;
   quality?: number;
 }
 
-// Resizes to a max width (never upscales) and re-encodes as WebP.
+// Resizes to a max width, or to fit a max box when maxHeight is set (never upscales), and re-encodes as WebP.
 // Node-only (sharp uses native bindings) — never import this from a route
 // that could run on the Edge runtime or from a client component.
 export async function compressImage(input: Buffer, options: CompressImageOptions): Promise<CompressedImage> {
-  const { maxWidth, quality = 80 } = options;
+  const { maxWidth, maxHeight, quality = 80 } = options;
 
   const buffer = await sharp(input)
-    .resize({ width: maxWidth, withoutEnlargement: true })
+    .rotate() // apply the EXIF orientation of phone photos
+    .resize(
+      maxHeight
+        ? { width: maxWidth, height: maxHeight, fit: "inside", withoutEnlargement: true }
+        : { width: maxWidth, withoutEnlargement: true }
+    )
     .webp({ quality })
     .toBuffer();
 
